@@ -129,18 +129,22 @@ def home_page(sort, view_filter):
         recently_upvoted = []
         recently_downvoted = []
 
-    return render_template('index.html', posts=posts, active_communities=active_communities, new_communities=new_communities,
-                           show_post_community=True, low_bandwidth=low_bandwidth, recently_upvoted=recently_upvoted,
-                           recently_downvoted=recently_downvoted,
-                           SUBSCRIPTION_PENDING=SUBSCRIPTION_PENDING, SUBSCRIPTION_MEMBER=SUBSCRIPTION_MEMBER,
-                           etag=f"{sort}_{view_filter}_{hash(str(g.site.last_active))}", next_url=next_url, prev_url=prev_url,
-                           title=f"{g.site.name} - {g.site.description}",
-                           description=shorten_string(html_to_text(g.site.sidebar), 150),
-                           content_filters=content_filters, sort=sort, view_filter=view_filter,
-                           announcement=allowlist_html(get_setting('announcement', '')),
-                           site=g.site, joined_communities=joined_or_modding_communities(current_user.get_id()),
-                           inoculation=inoculation[randint(0, len(inoculation) - 1)] if g.site.show_inoculation_block else None
-                           )
+    if request.headers.get("HX-Request"):
+        # HTMX request: return just the new posts
+        return render_template("_post_page_chunk.html", posts=posts, page=page, next_url=next_url)
+    else:
+        return render_template('index.html', posts=posts, active_communities=active_communities, new_communities=new_communities,
+                               show_post_community=True, low_bandwidth=low_bandwidth, recently_upvoted=recently_upvoted,
+                               recently_downvoted=recently_downvoted,
+                               SUBSCRIPTION_PENDING=SUBSCRIPTION_PENDING, SUBSCRIPTION_MEMBER=SUBSCRIPTION_MEMBER,
+                               etag=f"{sort}_{view_filter}_{hash(str(g.site.last_active))}", next_url=next_url, prev_url=prev_url,
+                               title=f"{g.site.name} - {g.site.description}",
+                               description=shorten_string(html_to_text(g.site.sidebar), 150),
+                               content_filters=content_filters, sort=sort, view_filter=view_filter,
+                               announcement=allowlist_html(get_setting('announcement', '')),
+                               site=g.site, joined_communities=joined_or_modding_communities(current_user.get_id()),
+                               inoculation=inoculation[randint(0, len(inoculation) - 1)] if g.site.show_inoculation_block else None
+                               )
 
 
 @bp.route('/topics', methods=['GET'])

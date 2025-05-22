@@ -29,6 +29,19 @@
             {% endfor %}
         </div>
 
+        {% if next_url %}
+            <div id="infinite-scroll-trigger"
+                 hx-get="{{ next_url }}"
+                 hx-trigger="revealed"
+                 hx-target=".post_list"
+                 hx-swap="beforeend"
+                 class="text-center mt-4">
+                <button class="btn btn-outline-primary" disabled>
+                    {{ _('Loading more...') }}
+                </button>
+            </div>
+        {% endif %}
+
         <nav aria-label="Pagination" class="mt-4" role="navigation">
                 {% if prev_url %}
                     <a href="{{ prev_url }}" class="btn btn-primary" rel="nofollow">
