@@ -195,7 +195,24 @@ def create_app(config_class=Config):
 
     # API Namespaces
     from app.api.alpha import site_bp as site_api_bp
+    from app.api.alpha import misc_bp as misc_api_bp
+    from app.api.alpha import community_bp as community_api_bp
+    from app.api.alpha import post_bp as post_api_bp
+    from app.api.alpha import comment_bp as comment_api_bp
+    from app.api.alpha import user_bp as user_api_bp
+    from app.api.alpha import private_message_bp as private_message_api_bp
+    from app.api.alpha import upload_bp as upload_api_bp
+    from app.api.alpha import moderation_bp as moderation_api_bp
+    
     rest_api.register_blueprint(site_api_bp)
+    rest_api.register_blueprint(misc_api_bp)
+    rest_api.register_blueprint(community_api_bp)
+    rest_api.register_blueprint(post_api_bp)
+    rest_api.register_blueprint(comment_api_bp)
+    rest_api.register_blueprint(user_api_bp)
+    rest_api.register_blueprint(private_message_api_bp)
+    rest_api.register_blueprint(upload_api_bp)
+    rest_api.register_blueprint(moderation_api_bp)
 
     # send error reports via email
     if app.config['MAIL_SERVER'] and app.config['ERRORS_TO']:

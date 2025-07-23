@@ -4,7 +4,7 @@ from flask_limiter import RateLimitExceeded
 from sqlalchemy.orm.exc import NoResultFound
 
 from app import limiter
-from app.api.alpha import bp, site_bp
+from app.api.alpha import bp, site_bp, misc_bp, community_bp, post_bp, comment_bp, user_bp, private_message_bp, upload_bp, moderation_bp
 from app.api.alpha.utils.community import get_community, get_community_list, post_community_follow, \
     post_community_block, post_community, put_community, put_community_subscribe, post_community_delete, \
     get_community_moderate_bans, put_community_moderate_unban, post_community_moderate_ban, \
@@ -55,820 +55,1006 @@ def get_alpha_site():
         return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/site/block', methods=['POST'])
-def get_alpha_site_block():
+@site_bp.route('/site/block', methods=['POST'])
+@site_bp.doc(summary="Block an instance.")
+@site_bp.arguments(BlockInstanceRequest)
+@site_bp.response(200, BlockInstanceResponse)
+@site_bp.alt_response(400, schema=DefaultError)
+def get_alpha_site_block(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_site_block(auth, data))
+        return post_site_block(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
 # Misc
-@bp.route('/api/alpha/search', methods=['GET'])
-def get_alpha_search():
+@misc_bp.route('/search', methods=['GET'])
+@misc_bp.doc(summary="Search PieFed.")
+@misc_bp.arguments(SearchRequest, location="query")
+@misc_bp.response(200, SearchResponse)
+@misc_bp.alt_response(400, schema=DefaultError)
+def get_alpha_search(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_search(auth, data))
+        return get_search(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/resolve_object', methods=['GET'])
-def get_alpha_resolve_object():
+@misc_bp.route('/resolve_object', methods=['GET'])
+@misc_bp.doc(summary="Resolve an object URL.")
+@misc_bp.arguments(ResolveObjectRequest, location="query")
+@misc_bp.response(200, ResolveObjectResponse)
+@misc_bp.alt_response(400, schema=DefaultError)
+def get_alpha_resolve_object(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_resolve_object(auth, data))
+        return get_resolve_object(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/federated_instances', methods=['GET'])
+@misc_bp.route('/federated_instances', methods=['GET'])
+@misc_bp.doc(summary="Get federated instances.")
+@misc_bp.response(200, GetFederatedInstancesResponse)
+@misc_bp.alt_response(400, schema=DefaultError)
 def get_alpha_federated_instances():
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         data = {"include_federation_state": False}
-        return jsonify(get_federated_instances(data))
+        return get_federated_instances(data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
 # Community
-@bp.route('/api/alpha/community', methods=['GET'])
-def get_alpha_community():
+@community_bp.route('/community', methods=['GET'])
+@community_bp.doc(summary="Get a community by ID or name.")
+@community_bp.arguments(GetCommunityRequest, location="query")
+@community_bp.response(200, GetCommunityResponse)
+@community_bp.alt_response(400, schema=DefaultError)
+def get_alpha_community(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_community(auth, data))
+        return get_community(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/list', methods=['GET'])
-def get_alpha_community_list():
+@community_bp.route('/community/list', methods=['GET'])
+@community_bp.doc(summary="List communities.")
+@community_bp.arguments(ListCommunitiesRequest, location="query")
+@community_bp.response(200, ListCommunitiesResponse)
+@community_bp.alt_response(400, schema=DefaultError)
+def get_alpha_community_list(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_community_list(auth, data))
+        return get_community_list(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/follow', methods=['POST'])
-def post_alpha_community_follow():
+@community_bp.route('/community/follow', methods=['POST'])
+@community_bp.doc(summary="Follow or unfollow a community.")
+@community_bp.arguments(FollowCommunityRequest)
+@community_bp.response(200, CommunityResponse)
+@community_bp.alt_response(400, schema=DefaultError)
+def post_alpha_community_follow(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_community_follow(auth, data))
+        return post_community_follow(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/block', methods=['POST'])
-def post_alpha_community_block():
+@community_bp.route('/community/block', methods=['POST'])
+@community_bp.doc(summary="Block or unblock a community.")
+@community_bp.arguments(BlockCommunityRequest)
+@community_bp.response(200, BlockCommunityResponse)
+@community_bp.alt_response(400, schema=DefaultError)
+def post_alpha_community_block(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_community_block(auth, data))
+        return post_community_block(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community', methods=['POST'])
-def post_alpha_community():
+@community_bp.route('/community', methods=['POST'])
+@community_bp.doc(summary="Create a new community.")
+@community_bp.arguments(CreateCommunityRequest)
+@community_bp.response(200, CommunityResponse)
+@community_bp.alt_response(400, schema=DefaultError)
+def post_alpha_community(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         with limiter.limit('10/day'):
             auth = request.headers.get('Authorization')
-            data = request.get_json(force=True) or {}
-            return jsonify(post_community(auth, data))
+            return post_community(auth, json_data)
     except RateLimitExceeded as ex:
-        return jsonify({"error": str(ex)}), 429
+        return abort(429, message=str(ex))
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community', methods=['PUT'])
-def put_alpha_community():
+@community_bp.route('/community', methods=['PUT'])
+@community_bp.doc(summary="Edit a community.")
+@community_bp.arguments(EditCommunityRequest)
+@community_bp.response(200, CommunityResponse)
+@community_bp.alt_response(400, schema=DefaultError)
+def put_alpha_community(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_community(auth, data))
+        return put_community(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/subscribe', methods=['PUT'])
-def put_alpha_community_subscribe():
+@community_bp.route('/community/subscribe', methods=['PUT'])
+@community_bp.doc(summary="Subscribe to community activity alerts.")
+@community_bp.arguments(SubscribeCommunityRequest)
+@community_bp.response(200, CommunityResponse)
+@community_bp.alt_response(400, schema=DefaultError)
+def put_alpha_community_subscribe(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_community_subscribe(auth, data))
+        return put_community_subscribe(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "Community not found"}), 400
+        return abort(400, message="Community not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/delete', methods=['POST'])
-def post_alpha_community_delete():
+@community_bp.route('/community/delete', methods=['POST'])
+@community_bp.doc(summary="Delete or restore a community.")
+@community_bp.arguments(DeleteCommunityRequest)
+@community_bp.response(200, CommunityResponse)
+@community_bp.alt_response(400, schema=DefaultError)
+def post_alpha_community_delete(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_community_delete(auth, data))
+        return post_community_delete(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/mod', methods=['POST'])
-def post_alpha_community_mod():
+@community_bp.route('/community/mod', methods=['POST'])
+@community_bp.doc(summary="Add or remove community moderator.")
+@community_bp.arguments(AddModeratorRequest)
+@community_bp.response(200, AddModeratorResponse)
+@community_bp.alt_response(400, schema=DefaultError)
+def post_alpha_community_mod(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_community_mod(auth, data))
+        return post_community_mod(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/moderate/bans', methods=['GET'])
-def get_alpha_community_moderate_bans():
+@moderation_bp.route('/community/moderate/bans', methods=['GET'])
+@moderation_bp.doc(summary="Get community bans")
+@moderation_bp.arguments(GetCommunityBansRequest, location="query")
+@moderation_bp.response(200, GetCommunityBansResponse)
+@moderation_bp.alt_response(400, schema=DefaultError)
+def get_alpha_community_moderate_bans(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = {}
-        data['community_id'] = request.args.get('community_id')
-        data['page'] = request.args.get('page', '1')
-        return jsonify(get_community_moderate_bans(auth, data))
+        return get_community_moderate_bans(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/moderate/unban', methods=['PUT'])
-def put_alpha_community_moderate_unban():
+@moderation_bp.route('/community/moderate/unban', methods=['PUT'])
+@moderation_bp.doc(summary="Unban person from community")
+@moderation_bp.arguments(BanPersonFromCommunityRequest)
+@moderation_bp.response(200, BanPersonResponse)
+@moderation_bp.alt_response(400, schema=DefaultError)
+def put_alpha_community_moderate_unban(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_community_moderate_unban(auth, data))
+        return put_community_moderate_unban(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/moderate/ban', methods=['POST'])
-def post_alpha_community_moderate_ban():
+@moderation_bp.route('/community/moderate/ban', methods=['POST'])
+@moderation_bp.doc(summary="Ban person from community")
+@moderation_bp.arguments(BanPersonFromCommunityRequest)
+@moderation_bp.response(200, BanPersonResponse)
+@moderation_bp.alt_response(400, schema=DefaultError)
+def post_alpha_community_moderate_ban(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_community_moderate_ban(auth, data))
+        return post_community_moderate_ban(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/community/moderate/post/nsfw', methods=['POST'])
-def post_alpha_community_moderate_post_nsfw():
+@moderation_bp.route('/community/moderate/post/nsfw', methods=['POST'])
+@moderation_bp.doc(summary="Mark post as NSFW")
+@moderation_bp.arguments(MarkPostAsNsfwRequest)
+@moderation_bp.response(200, PostResponse)
+@moderation_bp.alt_response(400, schema=DefaultError)
+def post_alpha_community_moderate_post_nsfw(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_community_moderate_post_nsfw(auth, data))
+        return post_community_moderate_post_nsfw(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
     # Post
 
 
-@bp.route('/api/alpha/post/list', methods=['GET'])
-def get_alpha_post_list():
+@post_bp.route('/post/list', methods=['GET'])
+@post_bp.doc(summary="List posts.")
+@post_bp.arguments(ListPostsRequest, location="query")
+@post_bp.response(200, ListPostsResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def get_alpha_post_list(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return orjson_response(get_post_list(auth, data))
+        return get_post_list(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post', methods=['GET'])
-def get_alpha_post():
+@post_bp.route('/post', methods=['GET'])
+@post_bp.doc(summary="Get a post by ID.")
+@post_bp.arguments(GetPostRequest, location="query")
+@post_bp.response(200, GetPostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def get_alpha_post(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_post(auth, data))
+        return get_post(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post/like', methods=['POST'])
-def post_alpha_post_like():
+@post_bp.route('/post/like', methods=['POST'])
+@post_bp.doc(summary="Like or unlike a post.")
+@post_bp.arguments(LikePostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def post_alpha_post_like(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_post_like(auth, data))
+        return post_post_like(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post/save', methods=['PUT'])
-def put_alpha_post_save():
+@post_bp.route('/post/save', methods=['PUT'])
+@post_bp.doc(summary="Save or unsave a post.")
+@post_bp.arguments(SavePostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def put_alpha_post_save(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_post_save(auth, data))
+        return put_post_save(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "Post not found"}), 400
+        return abort(400, message="Post not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post/subscribe', methods=['PUT'])
-def put_alpha_post_subscribe():
+@post_bp.route('/post/subscribe', methods=['PUT'])
+@post_bp.doc(summary="Subscribe to post notifications.")
+@post_bp.arguments(SubscribePostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def put_alpha_post_subscribe(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_post_subscribe(auth, data))
+        return put_post_subscribe(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "Post not found"}), 400
+        return abort(400, message="Post not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post', methods=['POST'])
-def post_alpha_post():
+@post_bp.route('/post', methods=['POST'])
+@post_bp.doc(summary="Create a new post.")
+@post_bp.arguments(CreatePostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def post_alpha_post(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         with limiter.limit('3/minute'):
             auth = request.headers.get('Authorization')
-            data = request.get_json(force=True) or {}
-            return jsonify(post_post(auth, data))
+            return post_post(auth, json_data)
     except RateLimitExceeded as ex:
-        return jsonify({"error": str(ex)}), 429
+        return abort(429, message=str(ex))
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post', methods=['PUT'])
-def put_alpha_post():
+@post_bp.route('/post', methods=['PUT'])
+@post_bp.doc(summary="Edit a post.")
+@post_bp.arguments(EditPostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def put_alpha_post(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_post(auth, data))
+        return put_post(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post/delete', methods=['POST'])
-def post_alpha_post_delete():
+@post_bp.route('/post/delete', methods=['POST'])
+@post_bp.doc(summary="Delete or undelete a post.")
+@post_bp.arguments(DeletePostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def post_alpha_post_delete(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_post_delete(auth, data))
+        return post_post_delete(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post/report', methods=['POST'])
-def post_alpha_post_report():
+@post_bp.route('/post/report', methods=['POST'])
+@post_bp.doc(summary="Report a post.")
+@post_bp.arguments(ReportPostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def post_alpha_post_report(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_post_report(auth, data))
+        return post_post_report(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post/lock', methods=['POST'])
-def post_alpha_post_lock():
+@post_bp.route('/post/lock', methods=['POST'])
+@post_bp.doc(summary="Lock or unlock a post.")
+@post_bp.arguments(LockPostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def post_alpha_post_lock(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_post_lock(auth, data))
+        return post_post_lock(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post/feature', methods=['POST'])
-def post_alpha_post_feature():
+@post_bp.route('/post/feature', methods=['POST'])
+@post_bp.doc(summary="Feature or unfeature a post.")
+@post_bp.arguments(FeaturePostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def post_alpha_post_feature(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_post_feature(auth, data))
+        return post_post_feature(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post/remove', methods=['POST'])
-def post_alpha_post_remove():
+@post_bp.route('/post/remove', methods=['POST'])
+@post_bp.doc(summary="Remove or restore a post (moderator action).")
+@post_bp.arguments(RemovePostRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def post_alpha_post_remove(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_post_remove(auth, data))
+        return post_post_remove(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/post/mark_as_read', methods=['POST'])
-def post_alpha_post_mark_as_read():
+@post_bp.route('/post/mark_as_read', methods=['POST'])
+@post_bp.doc(summary="Mark post as read or unread.")
+@post_bp.arguments(MarkPostAsReadRequest)
+@post_bp.response(200, PostResponse)
+@post_bp.alt_response(400, schema=DefaultError)
+def post_alpha_post_mark_as_read(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_post_mark_as_read(auth, data))
+        return post_post_mark_as_read(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "Post not found"}), 400
+        return abort(400, message="Post not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
 # Reply
-@bp.route('/api/alpha/comment/list', methods=['GET'])
-def get_alpha_comment_list():
+@comment_bp.route('/comment/list', methods=['GET'])
+@comment_bp.doc(summary="List comments.")
+@comment_bp.arguments(ListCommentsRequest, location="query")
+@comment_bp.response(200, ListCommentsResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def get_alpha_comment_list(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return orjson_response(get_reply_list(auth, data))
+        return get_reply_list(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment/like', methods=['POST'])
-def post_alpha_comment_like():
+@comment_bp.route('/comment/like', methods=['POST'])
+@comment_bp.doc(summary="Like or unlike a comment.")
+@comment_bp.arguments(LikeCommentRequest)
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def post_alpha_comment_like(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_reply_like(auth, data))
+        return post_reply_like(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment/save', methods=['PUT'])
-def put_alpha_comment_save():
+@comment_bp.route('/comment/save', methods=['PUT'])
+@comment_bp.doc(summary="Save or unsave a comment.")
+@comment_bp.arguments(SaveCommentRequest)
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def put_alpha_comment_save(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_reply_save(auth, data))
+        return put_reply_save(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "Comment not found"}), 400
+        return abort(400, message="Comment not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment/subscribe', methods=['PUT'])
-def put_alpha_comment_subscribe():
+@comment_bp.route('/comment/subscribe', methods=['PUT'])
+@comment_bp.doc(summary="Subscribe to comment notifications.")
+@comment_bp.arguments(SubscribeCommentRequest)
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def put_alpha_comment_subscribe(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_reply_subscribe(auth, data))
+        return put_reply_subscribe(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "Comment not found"}), 400
+        return abort(400, message="Comment not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment', methods=['POST'])
-def post_alpha_comment():
+@comment_bp.route('/comment', methods=['POST'])
+@comment_bp.doc(summary="Create a new comment.")
+@comment_bp.arguments(CreateCommentRequest)
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def post_alpha_comment(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         with limiter.limit('3/minute'):
             auth = request.headers.get('Authorization')
-            data = request.get_json(force=True) or {}
-            return jsonify(post_reply(auth, data))
+            return post_reply(auth, json_data)
     except RateLimitExceeded as ex:
-        return jsonify({"error": str(ex)}), 429
+        return abort(429, message=str(ex))
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment', methods=['PUT'])
-def put_alpha_comment():
+@comment_bp.route('/comment', methods=['PUT'])
+@comment_bp.doc(summary="Edit a comment.")
+@comment_bp.arguments(EditCommentRequest)
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def put_alpha_comment(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_reply(auth, data))
+        return put_reply(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment/delete', methods=['POST'])
-def post_alpha_comment_delete():
+@comment_bp.route('/comment/delete', methods=['POST'])
+@comment_bp.doc(summary="Delete or undelete a comment.")
+@comment_bp.arguments(DeleteCommentRequest)
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def post_alpha_comment_delete(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_reply_delete(auth, data))
+        return post_reply_delete(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment/report', methods=['POST'])
-def post_alpha_comment_report():
+@comment_bp.route('/comment/report', methods=['POST'])
+@comment_bp.doc(summary="Report a comment.")
+@comment_bp.arguments(ReportCommentRequest)
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def post_alpha_comment_report(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_reply_report(auth, data))
+        return post_reply_report(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment/remove', methods=['POST'])
-def post_alpha_comment_remove():
+@comment_bp.route('/comment/remove', methods=['POST'])
+@comment_bp.doc(summary="Remove or restore a comment (moderator action).")
+@comment_bp.arguments(RemoveCommentRequest)
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def post_alpha_comment_remove(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_reply_remove(auth, data))
+        return post_reply_remove(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment/mark_as_read', methods=['POST'])
-def post_alpha_comment_mark_as_read():
+@comment_bp.route('/comment/mark_as_read', methods=['POST'])
+@comment_bp.doc(summary="Mark comment as read or unread.")
+@comment_bp.arguments(MarkCommentAsReadRequest)
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def post_alpha_comment_mark_as_read(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_reply_mark_as_read(auth, data))
+        return post_reply_mark_as_read(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/comment', methods=['GET'])
-def get_alpha_comment():
+@comment_bp.route('/comment', methods=['GET'])
+@comment_bp.doc(summary="Get a comment by ID.")
+@comment_bp.arguments(GetCommentRequest, location="query")
+@comment_bp.response(200, CommentResponse)
+@comment_bp.alt_response(400, schema=DefaultError)
+def get_alpha_comment(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_reply(auth, data))
+        return get_reply(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-# Private Message
-@bp.route('/api/alpha/private_message/list', methods=['GET'])
-def get_alpha_private_message_list():
+@private_message_bp.route('/private_message/list', methods=['GET'])
+@private_message_bp.doc(summary="Get private messages list.")
+@private_message_bp.arguments(GetPrivateMessagesRequest, location="query")
+@private_message_bp.response(200, PrivateMessagesResponse)
+@private_message_bp.alt_response(400, schema=DefaultError)
+def get_alpha_private_message_list(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_private_message_list(auth, data))
+        return get_private_message_list(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/private_message/conversation', methods=['GET'])
-def get_alpha_private_message_conversation():
+@private_message_bp.route('/private_message/conversation', methods=['GET'])
+@private_message_bp.doc(summary="Get private message conversation.")
+@private_message_bp.arguments(GetPrivateMessageConversationRequest, location="query")
+@private_message_bp.response(200, PrivateMessagesResponse)
+@private_message_bp.alt_response(400, schema=DefaultError)
+def get_alpha_private_message_conversation(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_private_message_conversation(auth, data))
+        return get_private_message_conversation(auth, query_args)
     except NoResultFound:
-        return jsonify({"error": "Person not found"}), 400
+        return abort(400, message="Person not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/private_message', methods=['POST'])
-def post_alpha_private_message():
+@private_message_bp.route('/private_message', methods=['POST'])
+@private_message_bp.doc(summary="Create a private message.")
+@private_message_bp.arguments(CreatePrivateMessageRequest)
+@private_message_bp.response(200, PrivateMessageResponse)
+@private_message_bp.alt_response(400, schema=DefaultError)
+def post_alpha_private_message(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         with limiter.limit('3/minute'):
             auth = request.headers.get('Authorization')
-            data = request.get_json(force=True) or {}
-            return jsonify(post_private_message(auth, data))
+            return post_private_message(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "Recipient not found"}), 400
+        return abort(400, message="Recipient not found")
     except RateLimitExceeded as ex:
-        return jsonify({"error": str(ex)}), 429
+        return abort(429, message=str(ex))
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/private_message/mark_as_read', methods=['POST'])
-def post_alpha_private_message_mark_as_read():
+@private_message_bp.route('/private_message/mark_as_read', methods=['POST'])
+@private_message_bp.doc(summary="Mark private message as read.")
+@private_message_bp.arguments(MarkPrivateMessageAsReadRequest)
+@private_message_bp.response(200, PrivateMessageResponse)
+@private_message_bp.alt_response(400, schema=DefaultError)
+def post_alpha_private_message_mark_as_read(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_private_message_mark_as_read(auth, data))
+        return post_private_message_mark_as_read(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "Message not found"}), 400
+        return abort(400, message="Message not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
 # User
-@bp.route('/api/alpha/user', methods=['GET'])
-def get_alpha_user():
+@user_bp.route('/user', methods=['GET'])
+@user_bp.doc(summary="Get user profile.")
+@user_bp.arguments(GetPersonRequest, location="query")
+@user_bp.response(200, GetPersonResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def get_alpha_user(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return orjson_response(get_user(auth, data))
+        return get_user(auth, query_args)
     except NoResultFound:
-        return jsonify({"error": "User not found"}), 400
+        return abort(400, message="User not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/login', methods=['POST'])
-def post_alpha_user_login():
+@user_bp.route('/user/login', methods=['POST'])
+@user_bp.doc(summary="User login.")
+@user_bp.arguments(LoginRequest)
+@user_bp.response(200, LoginResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def post_alpha_user_login(json_data):
     from app.shared.auth import log_user_in
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         with limiter.limit('20/hour', exempt_when=is_trusted_request):
-            data = request.get_json(force=True) or {}
-            return jsonify(log_user_in(data, SRC_API))
+            return log_user_in(json_data, SRC_API)
     except RateLimitExceeded as ex:
-        return jsonify({"error": str(ex)}), 429
+        return abort(429, message=str(ex))
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/unread_count', methods=['GET'])
+@user_bp.route('/user/unread_count', methods=['GET'])
+@user_bp.doc(summary="Get unread count for user.")
+@user_bp.response(200, GetUnreadCountResponse)
+@user_bp.alt_response(400, schema=DefaultError)
 def get_alpha_user_unread_count():
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        return jsonify(get_user_unread_count(auth))
+        return get_user_unread_count(auth)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/replies', methods=['GET'])
-def get_alpha_user_replies():
+@user_bp.route('/user/replies', methods=['GET'])
+@user_bp.doc(summary="Get user replies.")
+@user_bp.arguments(GetRepliesRequest, location="query")
+@user_bp.response(200, GetRepliesResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def get_alpha_user_replies(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_user_replies(auth, data))
+        return get_user_replies(auth, query_args)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/mentions', methods=['GET'])
-def get_alpha_user_mentions():
+@user_bp.route('/user/mentions', methods=['GET'])
+@user_bp.doc(summary="Get user mentions.")
+@user_bp.arguments(GetRepliesRequest, location="query")
+@user_bp.response(200, GetRepliesResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def get_alpha_user_mentions(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.args.to_dict() or None
-        return jsonify(get_user_replies(auth, data, mentions=True))
+        return get_user_replies(auth, query_args, mentions=True)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/block', methods=['POST'])
-def post_alpha_user_block():
+@user_bp.route('/user/block', methods=['POST'])
+@user_bp.doc(summary="Block or unblock a user.")
+@user_bp.arguments(BlockPersonRequest)
+@user_bp.response(200, BlockPersonResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def post_alpha_user_block(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_user_block(auth, data))
+        return post_user_block(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/mark_all_as_read', methods=['POST'])
+@user_bp.route('/user/mark_all_as_read', methods=['POST'])
+@user_bp.doc(summary="Mark all user messages as read.")
+@user_bp.response(200, GetRepliesResponse)
+@user_bp.alt_response(400, schema=DefaultError)
 def post_alpha_user_mark_all_as_read():
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        return jsonify(post_user_mark_all_as_read(auth))
+        return post_user_mark_all_as_read(auth)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/subscribe', methods=['PUT'])
-def put_alpha_user_subscribe():
+@user_bp.route('/user/subscribe', methods=['PUT'])
+@user_bp.doc(summary="Subscribe to user.")
+@user_bp.arguments(SubscribePersonRequest)
+@user_bp.response(200, PersonResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def put_alpha_user_subscribe(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_user_subscribe(auth, data))
+        return put_user_subscribe(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "User not found"}), 400
+        return abort(400, message="User not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-# currently handles hide_nsfw, hide_read_posts, user.about, avatar and cover
-@bp.route('/api/alpha/user/save_user_settings', methods=['PUT'])
-def put_alpha_user_save_user_settings():
+@user_bp.route('/user/save_user_settings', methods=['PUT'])
+@user_bp.doc(summary="Save user settings (hide_nsfw, about, avatar, etc).")
+@user_bp.arguments(SaveUserSettingsRequest)
+@user_bp.response(200, SaveUserSettingsResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def put_alpha_user_save_user_settings(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_user_save_user_settings(auth, data))
+        return put_user_save_user_settings(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/notifications', methods=['GET'])
-def get_alpha_user_notifications():
+@user_bp.route('/user/notifications', methods=['GET'])
+@user_bp.doc(summary="Get user notifications.")
+@user_bp.arguments(GetNotificationsRequest, location="query")
+@user_bp.response(200, NotificationsResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def get_alpha_user_notifications(query_args):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
+        # Map query args to expected format
         data = {}
-        data['status_request'] = request.args.get('status_request', 'All')
-        data['page'] = request.args.get('page', '1')
-        return jsonify(get_user_notifications(auth, data))
+        data['status_request'] = query_args.get('status', 'All')
+        data['page'] = str(query_args.get('page', 1))
+        return get_user_notifications(auth, data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/notification_state', methods=['PUT'])
-def put_alpha_user_notification_state():
+@user_bp.route('/user/notification_state', methods=['PUT'])
+@user_bp.doc(summary="Update notification read state.")
+@user_bp.arguments(EditNotificationStateRequest)
+@user_bp.response(200, NotificationsResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def put_alpha_user_notification_state(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(put_user_notification_state(auth, data))
+        return put_user_notification_state(auth, json_data)
     except NoResultFound:
-        return jsonify({"error": "Notification not found"}), 400
+        return abort(400, message="Notification not found")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/notifications_count', methods=['GET'])
+@user_bp.route('/user/notifications_count', methods=['GET'])
+@user_bp.doc(summary="Get user notifications count")
+@user_bp.response(200, UserNotificationsCountResponse)
+@user_bp.alt_response(400, schema=DefaultError)
 def get_alpha_user_notifications_count():
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        return jsonify(get_user_notifications_count(auth))
+        return get_user_notifications_count(auth)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/mark_all_notifications_read', methods=['PUT'])
+@user_bp.route('/user/mark_all_notifications_read', methods=['PUT'])
+@user_bp.doc(summary="Mark all notifications as read")
+@user_bp.response(200, MarkAllNotificationsReadResponse)
+@user_bp.alt_response(400, schema=DefaultError)
 def put_alpha_user_notifications_read():
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        return jsonify(put_user_mark_all_notifications_read(auth))
+        return put_user_mark_all_notifications_read(auth)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/verify_credentials', methods=['POST'])
-def post_alpha_user_verify_credentials():
+@user_bp.route('/user/verify_credentials', methods=['POST'])
+@user_bp.doc(summary="Verify user credentials.")
+@user_bp.arguments(LoginRequest)
+@user_bp.response(200, VerifyCredentialsResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def post_alpha_user_verify_credentials(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         with limiter.limit('6/hour', exempt_when=is_trusted_request):
-            data = request.get_json(force=True) or {}
-            return jsonify(post_user_verify_credentials(data))
+            return post_user_verify_credentials(json_data)
     except RateLimitExceeded as ex:
-        return jsonify({"error": str(ex)}), 429
+        return abort(429, message=str(ex))
     except NoResultFound:
-        return jsonify({"error": "Bad credentials"}), 400
+        return abort(400, message="Bad credentials")
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/user/set_flair', methods=['POST'])
-def post_alpha_user_set_flair():
+@user_bp.route('/user/set_flair', methods=['POST'])
+@user_bp.doc(summary="Set user flair.")
+@user_bp.arguments(SetPersonFlairRequest)
+@user_bp.response(200, PersonResponse)
+@user_bp.alt_response(400, schema=DefaultError)
+def post_alpha_user_set_flair(json_data):
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         auth = request.headers.get('Authorization')
-        data = request.get_json(force=True) or {}
-        return jsonify(post_user_set_flair(auth, data))
+        return post_user_set_flair(auth, json_data)
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-# Upload
-@bp.route('/api/alpha/upload/image', methods=['POST'])
+@upload_bp.route('/upload/image', methods=['POST'])
+@upload_bp.doc(summary="Upload an image file.")
+@upload_bp.response(200, UploadImageResponse)
+@upload_bp.alt_response(400, schema=DefaultError)
 def post_alpha_upload_image():
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         with limiter.limit('15/hour'):
             auth = request.headers.get('Authorization')
             image_file = request.files['file']
-            return jsonify(post_upload_image(auth, image_file))
+            return post_upload_image(auth, image_file)
     except RateLimitExceeded as ex:
-        return jsonify({"error": str(ex)}), 429
+        return abort(429, message=str(ex))
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/upload/community_image', methods=['POST'])
+@upload_bp.route('/upload/community_image', methods=['POST'])
+@upload_bp.doc(summary="Upload a community image.")
+@upload_bp.response(200, UploadImageResponse)
+@upload_bp.alt_response(400, schema=DefaultError)
 def post_alpha_upload_community_image():
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         with limiter.limit('20/day'):
             auth = request.headers.get('Authorization')
             image_file = request.files['file']
-            return jsonify(post_upload_community_image(auth, image_file))
+            return post_upload_community_image(auth, image_file)
     except RateLimitExceeded as ex:
-        return jsonify({"error": str(ex)}), 429
+        return abort(429, message=str(ex))
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
-@bp.route('/api/alpha/upload/user_image', methods=['POST'])
+@upload_bp.route('/upload/user_image', methods=['POST'])
+@upload_bp.doc(summary="Upload a user image.")
+@upload_bp.response(200, UploadImageResponse)
+@upload_bp.alt_response(400, schema=DefaultError)
 def post_alpha_upload_user_image():
     if not enable_api():
-        return jsonify({'error': 'alpha api is not enabled'}), 400
+        return abort(400, message="alpha api is not enabled")
     try:
         with limiter.limit('20/day'):
             auth = request.headers.get('Authorization')
             image_file = request.files['file']
-            return jsonify(post_upload_user_image(auth, image_file))
+            return post_upload_user_image(auth, image_file)
     except RateLimitExceeded as ex:
-        return jsonify({"error": str(ex)}), 429
+        return abort(429, message=str(ex))
     except Exception as ex:
-        return jsonify({"error": str(ex)}), 400
+        return abort(400, message=str(ex))
 
 
 # Not yet implemented. Copied from lemmy's V3 api, so some aren't needed, and some need changing
