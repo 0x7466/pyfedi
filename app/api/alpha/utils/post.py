@@ -17,8 +17,8 @@ from app.utils import authorise_api_user, blocked_users, blocked_communities, bl
 
 
 def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
-    type = data['type_'] if data and 'type_' in data else "All"
-    sort = data['sort'] if data and 'sort' in data else "Hot"
+    type = str(data['type_']) if data and 'type_' in data else "All"
+    sort = str(data['sort']) if data and 'sort' in data else "Hot"
     if data and 'page_cursor' in data:
         page = int(data['page_cursor'])
     elif data and 'page' in data:
@@ -26,10 +26,8 @@ def get_post_list(auth, data, user_id=None, search_type='Posts') -> dict:
     else:
         page = 1
     limit = int(data['limit']) if data and 'limit' in data else 50
-    liked_only = data['liked_only'] if data and 'liked_only' in data else 'false'
-    liked_only = True if liked_only == 'true' else False
-    saved_only = data['saved_only'] if data and 'saved_only' in data else 'false'
-    saved_only = True if saved_only == 'true' else False
+    liked_only = data['liked_only'] if data and 'liked_only' in data else False
+    saved_only = data['saved_only'] if data and 'saved_only' in data else False
 
     query = data['q'] if data and 'q' in data else ''
 

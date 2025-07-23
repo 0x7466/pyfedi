@@ -2,38 +2,64 @@ from enum import Enum
 from marshmallow import Schema, fields, EXCLUDE
 
 
+# Custom enum class where str() returns the value
+class StrEnum(Enum):
+    def __str__(self):
+        return self.value
+
+
 # Enums used in other schema
-reg_enum = Enum("RegistrationEnum", [("Closed", "Closed"),
-                                     ("RequireApplication", "RequireApplication"),
-                                     ("Open", "Open")])
+class RegistrationEnum(StrEnum):
+    CLOSED = "Closed"
+    REQUIRE_APPLICATION = "RequireApplication"
+    OPEN = "Open"
 
-sort_enum = Enum("SortEnum", [("Active", "Active"),
-                              ("Hot", "Hot"),
-                              ("New", "New"),
-                              ("TopHour", "TopHour"),
-                              ("TopSixHour", "TopSixHour"),
-                              ("TopTwelveHour", "TopTwelveHour"),
-                              ("TopDay", "TopDay"),
-                              ("TopWeek", "TopWeek"),
-                              ("TopMonth", "TopMonth"),
-                              ("TopThreeMonths", "TopThreeMonths"),
-                              ("TopSixMonths", "TopSixMonths"),
-                              ("TopNineMonths", "TopNineMonths"),
-                              ("TopYear", "TopYear"),
-                              ("TopAll", "TopAll"),
-                              ("Scaled", "Scaled")])
 
-comment_sort_enum = Enum("CommentEnum", [("Hot", "Hot"), ("Top", "Top"), ("New", "New"), ("Old", "Old")])
+class SearchTypeEnum(StrEnum):
+    COMMUNITIES = "Communities"
+    POSTS = "Posts"
+    USERS = "Users"
+    URL = "Url"
 
-listing_type_enum = Enum("ListingEnum", [("All", "All"),
-                                         ("Local", "Local"),
-                                         ("Subscribed", "Subscribed"),
-                                         ("Popular", "Popular"),
-                                         ("Moderating", "Moderating")])
 
-subscribed_type_enum = Enum("SubscribedEnum", [("Subscribed", "Subscribed"),
-                                              ("NotSubscribed", "NotSubscribed"),
-                                              ("Pending", "Pending")])
+class SortEnum(StrEnum):
+    ACTIVE = "Active"
+    HOT = "Hot"
+    NEW = "New"
+    TOP_HOUR = "TopHour"
+    TOP_SIX_HOUR = "TopSixHour"
+    TOP_TWELVE_HOUR = "TopTwelveHour"
+    TOP_DAY = "TopDay"
+    TOP_WEEK = "TopWeek"
+    TOP_MONTH = "TopMonth"
+    TOP_THREE_MONTHS = "TopThreeMonths"
+    TOP_SIX_MONTHS = "TopSixMonths"
+    TOP_NINE_MONTHS = "TopNineMonths"
+    TOP_YEAR = "TopYear"
+    TOP_ALL = "TopAll"
+    SCALED = "Scaled"
+
+
+class CommentSortEnum(StrEnum):
+    HOT = "Hot"
+    TOP = "Top"
+    NEW = "New"
+    OLD = "Old"
+
+
+class ListingTypeEnum(StrEnum):
+    ALL = "All"
+    LOCAL = "Local"
+    SUBSCRIBED = "Subscribed"
+    POPULAR = "Popular"
+    MODERATING = "Moderating"
+    MODERATOR_VIEW = "ModeratorView"
+
+
+class SubscribedTypeEnum(StrEnum):
+    SUBSCRIBED = "Subscribed"
+    NOT_SUBSCRIBED = "NotSubscribed"
+    PENDING = "Pending"
 
 
 class DefaultError(Schema):
@@ -94,7 +120,7 @@ class Site(Schema):
     enable_downvotes = fields.Boolean()
     icon = fields.Url()
     name = fields.String(required=True)
-    registration_mode = fields.Enum(reg_enum)
+    registration_mode = fields.Enum(RegistrationEnum, by_value=True)
     sidebar = fields.String()
     user_count = fields.Integer()
 
@@ -162,9 +188,9 @@ class InstanceBlockView(Schema):
 
 
 class LocalUser(Schema):
-    default_comment_sort_type = fields.Enum(comment_sort_enum, required=True)
-    default_listing_type = fields.Enum(listing_type_enum, required=True)
-    default_sort_type = fields.Enum(sort_enum, required=True)
+    default_comment_sort_type = fields.Enum(CommentSortEnum, by_value=True, required=True)
+    default_listing_type = fields.Enum(ListingTypeEnum, by_value=True, required=True)
+    default_sort_type = fields.Enum(SortEnum, by_value=True, required=True)
     show_bot_accounts = fields.Boolean(required=True)
     show_nsfw = fields.Boolean(required=True)
     show_read_posts = fields.Boolean(required=True)
@@ -245,12 +271,14 @@ class Comment(Schema):
     removed = fields.Boolean(required=True)
     published = fields.String(required=True)
     updated = fields.String()
+    edited_at = fields.String()
     deleted = fields.Boolean(required=True)
     ap_id = fields.Url(required=True)
     local = fields.Boolean(required=True)
     path = fields.String(required=True)
     distinguished = fields.Boolean()
     language_id = fields.Integer(required=True)
+    repliesEnabled = fields.Boolean()
 
 
 class PostAggregates(Schema):
@@ -313,6 +341,8 @@ class PostView(Schema):
     hidden = fields.Boolean(required=True)
     my_vote = fields.Integer()
     unread_comments = fields.Integer(required=True)
+    filtered = fields.Boolean()
+    blurred = fields.Boolean()
 
 
 class CommentView(Schema):
@@ -333,6 +363,7 @@ class CommentView(Schema):
     activity_alert = fields.Boolean(required=True)
     creator_blocked = fields.Boolean(required=True)
     my_vote = fields.Integer()
+    canAuthUserModerate = fields.Boolean()
 
 
 class CommunityView(Schema):
@@ -369,10 +400,10 @@ class SearchRequest(Schema):
     class Meta:
         unknown = EXCLUDE
     
-    q = fields.String(required=True)
-    type_ = fields.Enum(Enum("SearchType", [("Communities", "Communities"), ("Posts", "Posts"), ("Users", "Users"), ("Url", "Url")]))
-    sort = fields.Enum(sort_enum)
-    listing_type = fields.Enum(listing_type_enum)
+    q = fields.String()
+    type_ = fields.Enum(SearchTypeEnum, by_value=True)
+    sort = fields.Enum(SortEnum, by_value=True)
+    listing_type = fields.Enum(ListingTypeEnum, by_value=True)
     page = fields.Integer()
     limit = fields.Integer()
 
@@ -454,11 +485,12 @@ class ListCommunitiesRequest(Schema):
     class Meta:
         unknown = EXCLUDE
     
-    type_ = fields.Enum(listing_type_enum)
-    sort = fields.Enum(sort_enum)
+    type_ = fields.Enum(ListingTypeEnum, by_value=True)
+    sort = fields.Enum(SortEnum, by_value=True)
     show_nsfw = fields.Boolean()
     page = fields.Integer()
     limit = fields.Integer()
+    q = fields.String()
 
 
 class FollowCommunityRequest(Schema):
@@ -613,13 +645,17 @@ class ListPostsRequest(Schema):
     class Meta:
         unknown = EXCLUDE
     
-    type_ = fields.Enum(listing_type_enum)
-    sort = fields.Enum(sort_enum)
+    type_ = fields.Enum(ListingTypeEnum, by_value=True)
+    sort = fields.Enum(SortEnum, by_value=True)
     page = fields.Integer()
+    page_cursor = fields.Integer()
     limit = fields.Integer()
     community_id = fields.Integer()
     community_name = fields.String()
+    person_id = fields.Integer()
+    liked_only = fields.Boolean()
     saved_only = fields.Boolean()
+    q = fields.String()
 
 
 class LikePostRequest(Schema):
@@ -628,6 +664,7 @@ class LikePostRequest(Schema):
     
     post_id = fields.Integer(required=True)
     score = fields.Integer(required=True)
+    private = fields.Boolean()
 
 
 class SavePostRequest(Schema):
@@ -668,7 +705,7 @@ class FeaturePostRequest(Schema):
     
     post_id = fields.Integer(required=True)
     featured = fields.Boolean(required=True)
-    feature_type = fields.String()
+    feature_type = fields.String(required=True)
 
 
 class RemovePostRequest(Schema):
@@ -684,7 +721,8 @@ class MarkPostAsReadRequest(Schema):
     class Meta:
         unknown = EXCLUDE
     
-    post_id = fields.Integer(required=True)
+    post_id = fields.Integer()
+    post_ids = fields.List(fields.Integer())
     read = fields.Boolean(required=True)
 
 
@@ -703,7 +741,7 @@ class CreateCommentRequest(Schema):
     
     body = fields.String(required=True)
     post_id = fields.Integer(required=True)
-    parent_id = fields.Integer()
+    parent_id = fields.Integer(allow_none=True)
     language_id = fields.Integer()
 
 
@@ -714,6 +752,7 @@ class EditCommentRequest(Schema):
     comment_id = fields.Integer(required=True)
     body = fields.String()
     language_id = fields.Integer()
+    distinguished = fields.Boolean()
 
 
 class GetCommentRequest(Schema):
@@ -727,14 +766,18 @@ class ListCommentsRequest(Schema):
     class Meta:
         unknown = EXCLUDE
     
-    type_ = fields.Enum(listing_type_enum)
-    sort = fields.Enum(comment_sort_enum)
+    type_ = fields.Enum(ListingTypeEnum, by_value=True)
+    sort = fields.Enum(CommentSortEnum, by_value=True)
     page = fields.Integer()
     limit = fields.Integer()
     community_id = fields.Integer()
     community_name = fields.String()
     post_id = fields.Integer()
     parent_id = fields.Integer()
+    person_id = fields.Integer()
+    depth_first = fields.Boolean()
+    max_depth = fields.Integer()
+    liked_only = fields.Boolean()
     saved_only = fields.Boolean()
 
 
@@ -744,6 +787,7 @@ class LikeCommentRequest(Schema):
     
     comment_id = fields.Integer(required=True)
     score = fields.Integer(required=True)
+    private = fields.Boolean()
 
 
 class SaveCommentRequest(Schema):
@@ -783,7 +827,7 @@ class MarkCommentAsReadRequest(Schema):
     class Meta:
         unknown = EXCLUDE
     
-    comment_id = fields.Integer(required=True)
+    comment_reply_id = fields.Integer(required=True)
     read = fields.Boolean(required=True)
 
 
@@ -796,14 +840,18 @@ class SubscribeCommentRequest(Schema):
 
 
 # Post/Comment response schemas
-class PostResponse(PostView):
-    # PostResponse is just a PostView directly, not wrapped
-    pass
+class PostResponse(Schema):
+    class Meta:
+        unknown = EXCLUDE
+
+    post_view = fields.Nested(PostView, required=True)
 
 
-class CommentResponse(CommentView):
-    # CommentResponse is just a CommentView directly, not wrapped
-    pass
+class CommentResponse(Schema):
+    class Meta:
+        unknown = EXCLUDE
+    
+    comment_view = fields.Nested(CommentView, required=True)
 
 
 class ListPostsResponse(Schema):
@@ -847,10 +895,10 @@ class GetPersonRequest(Schema):
     
     person_id = fields.Integer()
     username = fields.String()
-    sort = fields.Enum(sort_enum)
+    sort = fields.Enum(SortEnum, by_value=True)
     page = fields.Integer()
     limit = fields.Integer()
-    community_id = fields.Integer()
+    include_content = fields.Boolean()
     saved_only = fields.Boolean()
 
 
@@ -867,10 +915,14 @@ class SaveUserSettingsRequest(Schema):
         unknown = EXCLUDE
     
     show_nsfw = fields.Boolean()
+    show_nsfl = fields.Boolean()
     show_read_posts = fields.Boolean()
     bio = fields.String()
-    default_sort_type = fields.Enum(sort_enum)
-    default_listing_type = fields.Enum(listing_type_enum)
+    avatar = fields.String()
+    cover = fields.String()
+    default_sort_type = fields.Enum(SortEnum, by_value=True)
+    default_comment_sort_type = fields.Enum(CommentSortEnum, by_value=True)
+    default_listing_type = fields.Enum(ListingTypeEnum, by_value=True)
     show_bot_accounts = fields.Boolean()
     show_scores = fields.Boolean()
 
@@ -879,7 +931,7 @@ class GetRepliesRequest(Schema):
     class Meta:
         unknown = EXCLUDE
     
-    sort = fields.Enum(comment_sort_enum)
+    sort = fields.Enum(CommentSortEnum, by_value=True)
     page = fields.Integer()
     limit = fields.Integer()
     unread_only = fields.Boolean()
@@ -889,8 +941,9 @@ class GetNotificationsRequest(Schema):
     class Meta:
         unknown = EXCLUDE
     
-    status = fields.String(required=True)  # All, New, Read
+    status_request = fields.String(required=True)  # All, New, Read
     page = fields.Integer()
+    limit = fields.Integer()
 
 
 class EditNotificationStateRequest(Schema):
@@ -913,9 +966,16 @@ class SetPersonFlairRequest(Schema):
     class Meta:
         unknown = EXCLUDE
     
-    person_id = fields.Integer(required=True)
     community_id = fields.Integer(required=True)
-    flair_text = fields.String()
+    flair_text = fields.String(required=True)
+
+
+class VerifyCredentialsRequest(Schema):
+    class Meta:
+        unknown = EXCLUDE
+    
+    username = fields.String(required=True)
+    password = fields.String(required=True)
 
 
 # User response schemas
@@ -985,6 +1045,24 @@ class NotificationsResponse(Schema):
     counts = fields.Nested(NotificationsCountResponse, required=True)
     items = fields.Raw(required=True)  # Complex nested notification items
     status = fields.String(required=True)
+
+
+class NotificationItemResponse(Schema):
+    class Meta:
+        unknown = EXCLUDE
+    
+    notif_id = fields.Integer(required=True)
+    notif_type = fields.Integer(required=True)
+    notif_subtype = fields.String(required=True)
+    status = fields.String(required=True)
+    notif_body = fields.String(required=True)
+    # Additional fields depend on notification type - using Raw for flexibility
+    author = fields.Raw()
+    post = fields.Raw()
+    post_id = fields.Integer()
+    comment = fields.Raw()
+    comment_id = fields.Integer()
+    community = fields.Raw()
 
 
 class PersonResponse(Schema):
@@ -1095,6 +1173,7 @@ class GetCommunityBansRequest(Schema):
     
     community_id = fields.Integer(required=True)
     page = fields.Integer()
+    limit = fields.Integer()
 
 
 class BanPersonFromCommunityRequest(Schema):
@@ -1102,11 +1181,17 @@ class BanPersonFromCommunityRequest(Schema):
         unknown = EXCLUDE
     
     community_id = fields.Integer(required=True)
-    person_id = fields.Integer(required=True)
-    ban = fields.Boolean(required=True)
-    remove_data = fields.Boolean()
-    reason = fields.String()
-    expires = fields.Integer()
+    user_id = fields.Integer(required=True)
+    reason = fields.String(required=True)
+    expired_at = fields.String(required=True)
+
+
+class UnbanPersonFromCommunityRequest(Schema):
+    class Meta:
+        unknown = EXCLUDE
+    
+    community_id = fields.Integer(required=True)
+    user_id = fields.Integer(required=True)
 
 
 class MarkPostAsNsfwRequest(Schema):
@@ -1114,7 +1199,7 @@ class MarkPostAsNsfwRequest(Schema):
         unknown = EXCLUDE
     
     post_id = fields.Integer(required=True)
-    nsfw = fields.Boolean(required=True)
+    nsfw_status = fields.Boolean(required=True)
 
 
 class CommunityBanView(Schema):

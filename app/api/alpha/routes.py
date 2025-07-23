@@ -927,7 +927,7 @@ def get_alpha_user_notifications(query_args):
 @user_bp.route('/user/notification_state', methods=['PUT'])
 @user_bp.doc(summary="Update notification read state.")
 @user_bp.arguments(EditNotificationStateRequest)
-@user_bp.response(200, NotificationsResponse)
+@user_bp.response(200, NotificationItemResponse)
 @user_bp.alt_response(400, schema=DefaultError)
 def put_alpha_user_notification_state(json_data):
     if not enable_api():

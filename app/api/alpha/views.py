@@ -9,6 +9,7 @@ from app.constants import *
 from app.models import ChatMessage, Community, CommunityMember, Language, Instance, Post, PostReply, User, \
     AllowedInstances, BannedInstances, utcnow, Site
 from app.utils import blocked_communities, blocked_instances, blocked_users, communities_banned_from
+from app.api.alpha.schema import RegistrationEnum, SortEnum, CommentSortEnum, ListingTypeEnum
 
 
 # 'stub' param: set to True to exclude optional fields
@@ -180,38 +181,31 @@ def user_view(user: User | int, variant, stub=False, user_id=None, flair_communi
     if isinstance(user, int):
         user = User.query.filter_by(id=user).one()
     
-    post_sort_type_enum = Enum("SortEnum", [("Active", "Active"),
-                                            ("Hot", "Hot"),
-                                            ("New", "New"),
-                                            ("TopHour", "TopHour"),
-                                            ("TopSixHour", "TopSixHour"),
-                                            ("TopTwelveHour", "TopTwelveHour"),
-                                            ("TopDay", "TopDay"),
-                                            ("TopWeek", "TopWeek"),
-                                            ("TopMonth", "TopMonth"),
-                                            ("TopThreeMonths", "TopThreeMonths"),
-                                            ("TopSixMonths", "TopSixMonths"),
-                                            ("TopNineMonths", "TopNineMonths"),
-                                            ("TopYear", "TopYear"),
-                                            ("TopAll", "TopAll"),
-                                            ("Scaled", "Scaled")])
+    # Map database values to enum objects for proper serialization
+    sort_type_map = {
+        "active": SortEnum.ACTIVE, "hot": SortEnum.HOT, "new": SortEnum.NEW, "tophour": SortEnum.TOP_HOUR,
+        "topsixhour": SortEnum.TOP_SIX_HOUR, "toptwelvehour": SortEnum.TOP_TWELVE_HOUR, "topday": SortEnum.TOP_DAY,
+        "topweek": SortEnum.TOP_WEEK, "topmonth": SortEnum.TOP_MONTH, "topthreemonths": SortEnum.TOP_THREE_MONTHS,
+        "topsixmonths": SortEnum.TOP_SIX_MONTHS, "topninemonths": SortEnum.TOP_NINE_MONTHS,
+        "topyear": SortEnum.TOP_YEAR, "topall": SortEnum.TOP_ALL, "scaled": SortEnum.SCALED
+    }
     
-    comment_sort_type_enum = Enum("CommentEnum", [("Hot", "Hot"), ("Top", "Top"), ("New", "New"), ("Old", "Old")])
+    comment_sort_map = {"hot": CommentSortEnum.HOT, "top": CommentSortEnum.TOP, "new": CommentSortEnum.NEW, "old": CommentSortEnum.OLD}
     
-    listing_type_enum = Enum("ListingEnum", [("All", "All"),
-                                             ("Local", "Local"),
-                                             ("Subscribed", "Subscribed"),
-                                             ("Popular", "Popular"),
-                                             ("Moderating", "Moderating")])
+    listing_type_map = {
+        "all": ListingTypeEnum.ALL, "local": ListingTypeEnum.LOCAL, "subscribed": ListingTypeEnum.SUBSCRIBED,
+        "popular": ListingTypeEnum.POPULAR, "moderating": ListingTypeEnum.MODERATING
+    }
 
     # Variant 1 - models/person/person.dart
     if variant == 1:
-        include = ['id', 'user_name', 'title', 'banned', 'deleted', 'bot']
+        include = ['id', 'user_name', 'banned', 'deleted', 'bot']
         v1 = {column.name: getattr(user, column.name) for column in user.__table__.columns if column.name in include}
         v1.update({'published': user.created.isoformat() + 'Z',
                    'actor_id': user.public_url(),
                    'local': user.is_local(),
-                   'instance_id': user.instance_id if user.instance_id else 1})
+                   'instance_id': user.instance_id if user.instance_id else 1,
+                   'title': user.title if user.title else ''})
         if user.about and not stub:
             v1['about'] = user.about
         if user.avatar_id:
@@ -271,9 +265,9 @@ def user_view(user: User | int, variant, stub=False, user_id=None, flair_communi
                 "local_user": {
                     "show_nsfw": not user.hide_nsfw == 1,
                     "show_nsfl": not user.hide_nsfl == 1,
-                    "default_sort_type": post_sort_type_enum[user.default_sort.capitalize()],
-                    "default_comment_sort_type": comment_sort_type_enum[user.default_comment_sort.capitalize() if user.default_comment_sort else 'Hot'],
-                    "default_listing_type": listing_type_enum[user.default_filter.capitalize()],
+                    "default_sort_type": sort_type_map.get(user.default_sort.lower(), SortEnum.HOT),
+                    "default_comment_sort_type": comment_sort_map.get((user.default_comment_sort or 'hot').lower(), CommentSortEnum.HOT),
+                    "default_listing_type": listing_type_map.get(user.default_filter.lower(), ListingTypeEnum.ALL),
                     "show_scores": True,
                     "show_bot_accounts": not user.ignore_bots == 1,
                     "show_read_posts": not user.hide_read_posts == True
@@ -336,11 +330,11 @@ def community_view(community: Community | int | str, variant, stub=False, user_i
                    'local': community.is_local(),
                    'hidden': not community.show_all,
                    'instance_id': community.instance_id if community.instance_id else 1,
-                   'ap_domain': community.ap_domain})
+                   'ap_domain': community.ap_domain if community.ap_domain else ''})
         if community.description and not stub:
             v1['description'] = community.description
         if not stub:
-            v1['posting_warning'] = community.posting_warning
+            v1['posting_warning'] = community.posting_warning if community.posting_warning else ''
         if community.icon_id:
             v1['icon'] = community.icon.medium_url()
         if community.image_id and not stub:
@@ -452,7 +446,7 @@ def reply_view(reply: PostReply | int, variant: int, user_id=None, my_vote=0, re
                    'ap_id': reply.profile_id(),
                    'local': reply.is_local(),
                    'language_id': reply.language_id if reply.language_id else 0,
-                   'distinguished': reply.distinguished,
+                   'distinguished': reply.distinguished if reply.distinguished is not None else False,
                    'repliesEnabled': reply.replies_enabled,
                    'removed': False})
 
@@ -461,6 +455,7 @@ def reply_view(reply: PostReply | int, variant: int, user_id=None, my_vote=0, re
         v1['path'] = '.'.join(str(id) for id in reply.path)
         if reply.edited_at:
             v1['edited_at'] = reply.edited_at.isoformat() + 'Z'
+            v1['updated'] = reply.edited_at.isoformat() + 'Z'
         if reply.deleted == True:
             v1['body'] = ''
             if reply.deleted_by and reply.user_id != reply.deleted_by:
@@ -776,13 +771,18 @@ def private_message_view(cm: ChatMessage, variant) -> dict:
 
 
 def site_view(user) -> dict:
+    # Map database registration_mode values to enum
+    registration_mode_map = {
+        "Closed": RegistrationEnum.CLOSED,
+        "RequireApplication": RegistrationEnum.REQUIRE_APPLICATION, 
+        "Open": RegistrationEnum.OPEN
+    }
+    
     logo = g.site.logo if g.site.logo else '/static/images/piefed_logo_icon_t_75.png'
-    reg_mode_enum = Enum("RegistrationEnum",
-                         [("Closed", "Closed"), ("RequireApplication", "RequireApplication"), ("Open", "Open")])
     site = {
         "enable_downvotes": g.site.enable_downvotes,
         "icon": f"https://{current_app.config['SERVER_NAME']}{logo}",
-        "registration_mode": reg_mode_enum[g.site.registration_mode],
+        "registration_mode": registration_mode_map.get(g.site.registration_mode, RegistrationEnum.CLOSED),
         "name": g.site.name,
         "actor_id": f"https://{current_app.config['SERVER_NAME']}/",
         "user_count": users_total(),

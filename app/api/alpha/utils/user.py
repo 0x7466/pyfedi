@@ -34,10 +34,8 @@ def get_user(auth, data):
         person = User.query.filter(func.lower(User.user_name) == name, func.lower(User.ap_domain) == ap_domain,
                                    User.deleted == False).one()
         data['person_id'] = person.id
-    include_content = data['include_content'] if 'include_content' in data else 'false'
-    include_content = True if include_content == 'true' else False
-    saved_only = data['saved_only'] if 'saved_only' in data else 'false'
-    saved_only = True if saved_only == 'true' else False
+    include_content = data['include_content'] if 'include_content' in data else False
+    saved_only = data['saved_only'] if 'saved_only' in data else False
 
     user_id = None
     if auth:
@@ -64,9 +62,9 @@ def get_user_list(auth, data):
     # only support 'api/alpha/search?q&type_=Users&sort=Top&listing_type=Local&page=1&limit=15' for now
     # (enough for instance view)
 
-    type = data['type_'] if data and 'type_' in data else "All"
+    type = str(data['type_']) if data and 'type_' in data else "All"
     page = int(data['page']) if data and 'page' in data else 1
-    sort = data['sort'] if data and 'sort' in data else "Hot"
+    sort = str(data['sort']) if data and 'sort' in data else "Hot"
     limit = int(data['limit']) if data and 'limit' in data else 10
 
     query = data['q'] if data and 'q' in data else ''
@@ -156,9 +154,8 @@ def get_user_unread_count(auth):
 def get_user_replies(auth, data, mentions=False):
     page = int(data['page']) if data and 'page' in data else 1
     limit = int(data['limit']) if data and 'limit' in data else 10
-    sort = data['sort'] if data and 'sort' in data else "New"
-    unread_only = data['unread_only'] if data and 'unread_only' in data else 'true'
-    unread_only = True if unread_only == 'true' else False
+    sort = str(data['sort']) if data and 'sort' in data else "New"
+    unread_only = data['unread_only'] if data and 'unread_only' in data else True
 
     user_id = authorise_api_user(auth)
 
@@ -409,7 +406,7 @@ def _process_notification_item(item):
         notification_json['notif_id'] = item.id
         notification_json['notif_type'] = NOTIF_USER
         notification_json['notif_subtype'] = item.subtype
-        notification_json['author'] = user_view(user=author.id, variant=1)
+        notification_json['author'] = user_view(user=author, variant=1)
         notification_json['post'] = post_view(post, variant=2)
         notification_json['post_id'] = post.id
         notification_json['notif_body'] = post.body if post.body else ''
@@ -424,7 +421,7 @@ def _process_notification_item(item):
         notification_json['notif_id'] = item.id
         notification_json['notif_type'] = NOTIF_COMMUNITY
         notification_json['notif_subtype'] = item.subtype
-        notification_json['author'] = user_view(user=author.id, variant=1)
+        notification_json['author'] = user_view(user=author, variant=1)
         notification_json['post'] = post_view(post, variant=2)
         notification_json['post_id'] = post.id
         notification_json['community'] = community_view(community, variant=2)
@@ -439,7 +436,7 @@ def _process_notification_item(item):
         notification_json['notif_id'] = item.id
         notification_json['notif_type'] = NOTIF_TOPIC
         notification_json['notif_subtype'] = item.subtype
-        notification_json['author'] = user_view(user=author.id, variant=1)
+        notification_json['author'] = user_view(user=author, variant=1)
         notification_json['post'] = post_view(post, variant=2)
         notification_json['post_id'] = post.id
         notification_json['notif_body'] = post.body if post.body else ''
@@ -454,7 +451,7 @@ def _process_notification_item(item):
         notification_json['notif_id'] = item.id
         notification_json['notif_type'] = NOTIF_POST
         notification_json['notif_subtype'] = item.subtype
-        notification_json['author'] = user_view(user=author.id, variant=1)
+        notification_json['author'] = user_view(user=author, variant=1)
         notification_json['post'] = post_view(post, variant=2)
         notification_json['post_id'] = post.id
         notification_json['comment'] = reply_view(comment, variant=1)
@@ -471,7 +468,7 @@ def _process_notification_item(item):
         notification_json['notif_id'] = item.id
         notification_json['notif_type'] = NOTIF_REPLY
         notification_json['notif_subtype'] = item.subtype
-        notification_json['author'] = user_view(user=author.id, variant=1)
+        notification_json['author'] = user_view(user=author, variant=1)
         notification_json['post'] = post_view(post, variant=2)
         notification_json['post_id'] = post.id
         notification_json['comment'] = reply_view(comment, variant=1)
@@ -487,7 +484,7 @@ def _process_notification_item(item):
         notification_json['notif_id'] = item.id
         notification_json['notif_type'] = NOTIF_FEED
         notification_json['notif_subtype'] = item.subtype
-        notification_json['author'] = user_view(user=author.id, variant=1)
+        notification_json['author'] = user_view(user=author, variant=1)
         notification_json['post'] = post_view(post, variant=2)
         notification_json['post_id'] = post.id
         notification_json['notif_body'] = post.body if post.body else ''
@@ -499,7 +496,7 @@ def _process_notification_item(item):
         if item.subtype == 'post_mention':
             author = User.query.get(item.author_id)
             post = Post.query.get(item.targets['post_id'])
-            notification_json['author'] = user_view(user=author.id, variant=1)
+            notification_json['author'] = user_view(user=author, variant=1)
             notification_json['post'] = post_view(post, variant=2)
             notification_json['post_id'] = post.id
             notification_json['notif_id'] = item.id
@@ -511,7 +508,7 @@ def _process_notification_item(item):
         if item.subtype == 'comment_mention':
             author = User.query.get(item.author_id)
             comment = PostReply.query.get(item.targets['comment_id'])
-            notification_json['author'] = user_view(user=author.id, variant=1)
+            notification_json['author'] = user_view(user=author, variant=1)
             notification_json['comment'] = reply_view(comment, variant=1)
             notification_json['comment_id'] = comment.id
             notification_json['notif_id'] = item.id

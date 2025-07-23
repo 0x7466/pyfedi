@@ -14,7 +14,7 @@ from app.utils import authorise_api_user, blocked_users, blocked_instances, site
 
 
 def get_reply_list(auth, data, user_id=None):
-    sort = data['sort'] if data and 'sort' in data else "New"
+    sort = str(data['sort']) if data and 'sort' in data else "New"
     depth_first = data['depth_first'] if data and 'depth_first' in data else ""  # sort by depth before sorting by anything else
     max_depth = data['max_depth'] if data and 'max_depth' in data else None
     page = int(data['page']) if data and 'page' in data else 1
@@ -23,10 +23,8 @@ def get_reply_list(auth, data, user_id=None):
     parent_id = data['parent_id'] if data and 'parent_id' in data else None
     person_id = data['person_id'] if data and 'person_id' in data else None
     community_id = data['community_id'] if data and 'community_id' in data else None
-    liked_only = data['liked_only'] if data and 'liked_only' in data else 'false'
-    liked_only = True if liked_only == 'true' else False
-    saved_only = data['saved_only'] if data and 'saved_only' in data else 'false'
-    saved_only = True if saved_only == 'true' else False
+    liked_only = data['liked_only'] if data and 'liked_only' in data else False
+    saved_only = data['saved_only'] if data and 'saved_only' in data else False
 
     # user_id: the logged in user
     # person_id: the author of the posts being requested
@@ -162,7 +160,7 @@ def get_reply(auth, data):
     user_id = authorise_api_user(auth) if auth else None
 
     reply_json = reply_view(reply=id, variant=4, user_id=user_id)
-    return reply_json
+    return {'comment_view': reply_json}
 
 
 def post_reply_like(auth, data):
@@ -183,7 +181,7 @@ def post_reply_like(auth, data):
 
     user_id = vote_for_reply(reply_id, direction, not private, SRC_API, auth)
     reply_json = reply_view(reply=reply_id, variant=4, user_id=user_id, my_vote=score)
-    return reply_json
+    return {'comment_view': reply_json}
 
 
 def put_reply_save(auth, data):
@@ -196,7 +194,7 @@ def put_reply_save(auth, data):
 
     user_id = bookmark_reply(reply_id, SRC_API, auth) if save else remove_bookmark_reply(reply_id, SRC_API, auth)
     reply_json = reply_view(reply=reply_id, variant=4, user_id=user_id)
-    return reply_json
+    return {'comment_view': reply_json}
 
 
 def put_reply_subscribe(auth, data):
@@ -209,7 +207,7 @@ def put_reply_subscribe(auth, data):
 
     user_id = subscribe_reply(reply_id, subscribe, SRC_API, auth)
     reply_json = reply_view(reply=reply_id, variant=4, user_id=user_id)
-    return reply_json
+    return {'comment_view': reply_json}
 
 
 def post_reply(auth, data):
@@ -230,7 +228,7 @@ def post_reply(auth, data):
     user_id, reply = make_reply(input, post, parent_id, SRC_API, auth)
 
     reply_json = reply_view(reply=reply, variant=4, user_id=user_id)
-    return reply_json
+    return {'comment_view': reply_json}
 
 
 def put_reply(auth, data):
@@ -254,7 +252,7 @@ def put_reply(auth, data):
     user_id, reply = edit_reply(input, reply, post, SRC_API, auth)
 
     reply_json = reply_view(reply=reply, variant=4, user_id=user_id)
-    return reply_json
+    return {'comment_view': reply_json}
 
 
 def post_reply_delete(auth, data):
@@ -271,7 +269,7 @@ def post_reply_delete(auth, data):
         user_id, reply = restore_reply(reply_id, SRC_API, auth)
 
     reply_json = reply_view(reply=reply, variant=4, user_id=user_id)
-    return reply_json
+    return {'comment_view': reply_json}
 
 
 def post_reply_report(auth, data):
@@ -306,7 +304,7 @@ def post_reply_remove(auth, data):
         user_id, reply = mod_restore_reply(reply_id, reason, SRC_API, auth)
 
     reply_json = reply_view(reply=reply, variant=4, user_id=user_id)
-    return reply_json
+    return {'comment_view': reply_json}
 
 
 def post_reply_mark_as_read(auth, data):

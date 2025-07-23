@@ -22,12 +22,11 @@ from app.utils import communities_banned_from, blocked_instances, blocked_commun
 
 
 def get_community_list(auth, data):
-    type_ = data['type_'] if data and 'type_' in data else "All"
-    sort = data['sort'] if data and 'sort' in data else "Hot"
+    type_ = str(data['type_']) if data and 'type_' in data else "All"
+    sort = str(data['sort']) if data and 'sort' in data else "Hot"
     page = int(data['page']) if data and 'page' in data else 1
     limit = int(data['limit']) if data and 'limit' in data else 10
-    show_nsfw = data['show_nsfw'] if data and 'show_nsfw' in data else 'false'
-    show_nsfw = True if show_nsfw == 'true' else False
+    show_nsfw = data['show_nsfw'] if data and 'show_nsfw' in data else False
     show_nsfl = show_nsfw
 
     user = authorise_api_user(auth, return_type='model') if auth else None
