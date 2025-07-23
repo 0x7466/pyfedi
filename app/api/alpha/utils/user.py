@@ -271,8 +271,8 @@ def put_user_save_user_settings(auth, data):
     about = data['bio'] if 'bio' in data else None
     avatar = data['avatar'] if 'avatar' in data else None
     cover = data['cover'] if 'cover' in data else None
-    default_sort = data['default_sort_type'] if 'default_sort' in data else None
-    default_comment_sort = data['default_comment_sort_type'] if 'default_comment_sort' in data else None
+    default_sort = data['default_sort_type'] if 'default_sort_type' in data else None
+    default_comment_sort = data['default_comment_sort_type'] if 'default_comment_sort_type' in data else None
 
     # english is fun, so lets do the reversing and update the user settings
     if show_nsfw == True:
